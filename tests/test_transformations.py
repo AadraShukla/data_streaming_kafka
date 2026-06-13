@@ -34,7 +34,6 @@ def spark():
 
 def _make_kafka_df(spark, ticks: list[dict]):
     """Wrap tick dicts as a mock Kafka DataFrame (with `value` column)."""
-    from pyspark.sql import functions as F
     rows = [{"value": json.dumps(t).encode()} for t in ticks]
     return spark.createDataFrame(rows)
 
