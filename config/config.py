@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).parent.parent
 
 # ── Kafka ──────────────────────────────────────────────────────────────────────
-KAFKA_BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
+KAFKA_BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092")
 KAFKA_TOPIC_RAW = os.getenv("KAFKA_TOPIC_RAW", "stock-ticks")
 KAFKA_CONSUMER_GROUP = os.getenv("KAFKA_CONSUMER_GROUP", "spark-streaming-group")
 
@@ -38,7 +38,4 @@ TRIGGER_INTERVAL = "5 seconds"
 
 # ── Spark ──────────────────────────────────────────────────────────────────────
 SPARK_APP_NAME = "StockTickStreaming"
-SPARK_PACKAGES = ",".join([
-    "io.delta:delta-spark_2.12:3.1.0",
-    "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0",
-])
+SPARK_KAFKA_PACKAGE = "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0"

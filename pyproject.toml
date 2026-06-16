@@ -1,0 +1,22 @@
+[project]
+name = "data-streaming-kafka"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+    "pyspark==3.5.3",
+    "delta-spark==3.1.0",
+    "kafka-python-ng>=2.2.3",
+    "deltalake==0.21.0",
+    "streamlit==1.41.1",
+    "pandas>=2.2.0",
+    "pyarrow>=18.0.0",
+    "plotly==5.18.0",
+    "numpy>=2.0.0",
+    "python-dotenv==1.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==7.4.4",
+    "pytest-mock==3.12.0",
+]

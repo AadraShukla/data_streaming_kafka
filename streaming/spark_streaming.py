@@ -15,6 +15,19 @@ import sys
 # Allow running as `python -m streaming.spark_streaming` from project root
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
+# ── Windows: make hadoop.dll discoverable before the JVM subprocess starts ────
+# spark.driver.extraJavaOptions is too late — NativeCodeLoader's static
+# initializer fires at JVM startup before Spark config is applied.
+# JAVA_TOOL_OPTIONS is read by every JVM at process launch, so setting it in
+# the parent Python env before getOrCreate() spawns the gateway JVM works.
+if os.name == "nt":
+    _hadoop_bin = os.path.join(os.environ.get("HADOOP_HOME", r"C:\hadoop"), "bin")
+    _jto = os.environ.get("JAVA_TOOL_OPTIONS", "")
+    if "java.library.path" not in _jto:
+        os.environ["JAVA_TOOL_OPTIONS"] = f"-Djava.library.path={_hadoop_bin} {_jto}".strip()
+    if _hadoop_bin.lower() not in os.environ.get("PATH", "").lower():
+        os.environ["PATH"] = _hadoop_bin + os.pathsep + os.environ.get("PATH", "")
+
 from delta import configure_spark_with_delta_pip
 from pyspark.sql import SparkSession
 
@@ -26,7 +39,7 @@ from config.config import (
     KAFKA_BOOTSTRAP_SERVERS,
     KAFKA_TOPIC_RAW,
     SPARK_APP_NAME,
-    SPARK_PACKAGES,
+    SPARK_KAFKA_PACKAGE,
     TRIGGER_INTERVAL,
 )
 from streaming.transformations import aggregate_stream, enrich_stream, parse_kafka_value
@@ -41,19 +54,16 @@ log = logging.getLogger(__name__)
 def build_spark() -> SparkSession:
     builder = (
         SparkSession.builder.appName(SPARK_APP_NAME)
-        .config("spark.jars.packages", SPARK_PACKAGES)
         .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
         .config(
             "spark.sql.catalog.spark_catalog",
             "org.apache.spark.sql.delta.catalog.DeltaCatalog",
         )
-        # Shuffle partitions: keep low for local dev
         .config("spark.sql.shuffle.partitions", "4")
-        # Avoid redundant metadata operations during streaming
         .config("spark.databricks.delta.optimizeWrite.enabled", "true")
         .config("spark.databricks.delta.autoCompact.enabled", "true")
     )
-    return configure_spark_with_delta_pip(builder).getOrCreate()
+    return configure_spark_with_delta_pip(builder, extra_packages=[SPARK_KAFKA_PACKAGE]).getOrCreate()
 
 
 def read_kafka(spark: SparkSession):

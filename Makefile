@@ -1,7 +1,7 @@
 .PHONY: install kafka-up kafka-down producer streaming dashboard test clean
 
 install:
-	pip install -r requirements.txt
+	uv sync --all-groups
 
 kafka-up:
 	docker compose up -d
@@ -11,16 +11,16 @@ kafka-down:
 	docker compose down
 
 producer:
-	PYTHONPATH=. python -m producer.kafka_producer
+	PYTHONPATH=. uv run python -m producer.kafka_producer
 
 streaming:
-	PYTHONPATH=. python -m streaming.spark_streaming
+	PYTHONPATH=. uv run python -m streaming.spark_streaming
 
 dashboard:
-	PYTHONPATH=. streamlit run dashboard/app.py
+	PYTHONPATH=. uv run streamlit run dashboard/app.py
 
 test:
-	PYTHONPATH=. pytest tests/ -v
+	PYTHONPATH=. uv run pytest tests/ -v
 
 clean:
 	rm -rf delta/ checkpoints/ .pipeline.pids
